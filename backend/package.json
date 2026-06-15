@@ -1,0 +1,7 @@
+{
+  "name": "pow-backend",
+  "version": "1.0.0",
+  "description": "Dumb echo backend for PoW demo",
+  "main": "server.js",
+  "dependencies": {}
+}

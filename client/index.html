@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PoW Challenge Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 0.25rem;
+    }
+
+    .subtitle {
+      font-size: 0.875rem;
+      color: #64748b;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 12px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      background: #252b3b;
+      border: 1px solid #2d3448;
+      font-size: 0.875rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .step.active  { border-color: #3b82f6; background: #1e2d4a; }
+    .step.done    { border-color: #22c55e; background: #162419; }
+    .step.error   { border-color: #ef4444; background: #2a1515; }
+
+    .step-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2d3448;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .step.active .step-icon  { background: #3b82f6; }
+    .step.done   .step-icon  { background: #22c55e; }
+    .step.error  .step-icon  { background: #ef4444; }
+
+    .step-label { flex: 1; color: #94a3b8; }
+    .step.active .step-label,
+    .step.done   .step-label  { color: #e2e8f0; }
+    .step.error  .step-label  { color: #fca5a5; }
+
+    .step-meta {
+      font-size: 0.75rem;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+      min-width: 60px;
+      text-align: right;
+    }
+
+    .step.done .step-meta { color: #4ade80; }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #ffffff44;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:hover:not(:disabled) { background: #2563eb; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .result {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border-radius: 8px;
+      background: #0f1117;
+      border: 1px solid #2d3448;
+      font-family: 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.8rem;
+      color: #7dd3fc;
+      white-space: pre-wrap;
+      word-break: break-all;
+      display: none;
+    }
+
+    .result.visible { display: block; }
+
+    .stats {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      display: none;
+    }
+
+    .stats.visible { display: grid; }
+
+    .stat {
+      background: #252b3b;
+      border: 1px solid #2d3448;
+      border-radius: 8px;
+      padding: 0.625rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: #475569;
+      margin-top: 0.125rem;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Proof of Work — Challenge Demo</h1>
+<p class="subtitle">Each API request requires a solved PoW challenge before reaching the backend.</p>
+
+<div class="card">
+  <div class="steps">
+    <div class="step" id="step-fetch">
+      <div class="step-icon" id="icon-fetch">1</div>
+      <span class="step-label">Fetch challenge from server</span>
+      <span class="step-meta" id="meta-fetch">—</span>
+    </div>
+    <div class="step" id="step-solve">
+      <div class="step-icon" id="icon-solve">2</div>
+      <span class="step-label">Solve proof of work (Web Worker)</span>
+      <span class="step-meta" id="meta-solve">—</span>
+    </div>
+    <div class="step" id="step-send">
+      <div class="step-icon" id="icon-send">3</div>
+      <span class="step-label">Send request with solution</span>
+      <span class="step-meta" id="meta-send">—</span>
+    </div>
+  </div>
+
+  <button id="btn" onclick="runDemo()">Send Request</button>
+
+  <div class="stats" id="stats">
+    <div class="stat">
+      <div class="stat-value" id="stat-iters">—</div>
+      <div class="stat-label">Iterations</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-time">—</div>
+      <div class="stat-label">Solve time</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-diff">—</div>
+      <div class="stat-label">Difficulty (bits)</div>
+    </div>
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+  // ---------------------------------------------------------------------------
+  // Web Worker source — defined inline as a Blob so we stay single-file.
+  // The worker brute-forces: find N such that SHA256(nonce + N) has `difficulty`
+  // leading zero bits.
+  // ---------------------------------------------------------------------------
+  const WORKER_SRC = `
+    self.onmessage = async ({ data: { nonce, difficulty } }) => {
+      const requiredHexZeros = Math.floor(difficulty / 4);
+      const remainingBits   = difficulty % 4;
+      const prefix          = '0'.repeat(requiredHexZeros);
+      const enc             = new TextEncoder();
+      let solution          = 0;
+      const started         = performance.now();
+
+      while (true) {
+        const buf  = enc.encode(nonce + solution);
+        const hash = await crypto.subtle.digest('SHA-256', buf);
+        const hex  = [...new Uint8Array(hash)]
+          .map(b => b.toString(16).padStart(2, '0')).join('');
+
+        if (hex.startsWith(prefix)) {
+          const nextNibble = parseInt(hex[requiredHexZeros], 16);
+          const nibbleOk   = remainingBits === 0 || nextNibble < (1 << (4 - remainingBits));
+          if (nibbleOk) {
+            self.postMessage({
+              solution:   solution.toString(),
+              iterations: solution,
+              elapsed:    performance.now() - started,
+            });
+            return;
+          }
+        }
+        solution++;
+      }
+    };
+  `;
+
+  // ---------------------------------------------------------------------------
+  // UI helpers
+  // ---------------------------------------------------------------------------
+  function setStep(id, state, meta) {
+    const step = document.getElementById('step-' + id);
+    const icon = document.getElementById('icon-' + id);
+    const metaEl = document.getElementById('meta-' + id);
+
+    step.className = 'step ' + state;
+
+    if (state === 'active') {
+      icon.innerHTML = '<div class="spinner"></div>';
+    } else if (state === 'done') {
+      icon.textContent = '✓';
+    } else if (state === 'error') {
+      icon.textContent = '✕';
+    } else {
+      icon.textContent = id === 'fetch' ? '1' : id === 'solve' ? '2' : '3';
+    }
+
+    if (meta !== undefined) metaEl.textContent = meta;
+  }
+
+  function resetSteps() {
+    ['fetch', 'solve', 'send'].forEach(id => setStep(id, '', '—'));
+    document.getElementById('result').className   = 'result';
+    document.getElementById('result').textContent = '';
+    document.getElementById('stats').className    = 'stats';
+  }
+
+  function showResult(text) {
+    const el = document.getElementById('result');
+    el.textContent = text;
+    el.className   = 'result visible';
+  }
+
+  function showStats(iters, elapsed, difficulty) {
+    document.getElementById('stat-iters').textContent = iters.toLocaleString();
+    document.getElementById('stat-time').textContent  = elapsed < 1000
+      ? Math.round(elapsed) + ' ms'
+      : (elapsed / 1000).toFixed(2) + ' s';
+    document.getElementById('stat-diff').textContent  = difficulty;
+    document.getElementById('stats').className        = 'stats visible';
+  }
+
+  // ---------------------------------------------------------------------------
+  // PoW solver — runs in a Web Worker so the UI stays responsive
+  // ---------------------------------------------------------------------------
+  function solveChallenge(nonce, difficulty) {
+    return new Promise((resolve, reject) => {
+      const blob   = new Blob([WORKER_SRC], { type: 'application/javascript' });
+      const url    = URL.createObjectURL(blob);
+      const worker = new Worker(url);
+
+      worker.onmessage = ({ data }) => {
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        resolve(data);
+      };
+
+      worker.onerror = (e) => {
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        reject(new Error(e.message));
+      };
+
+      worker.postMessage({ nonce, difficulty });
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Main flow
+  // ---------------------------------------------------------------------------
+  async function runDemo() {
+    const btn = document.getElementById('btn');
+    btn.disabled = true;
+    resetSteps();
+
+    try {
+      // Step 1 — fetch challenge
+      setStep('fetch', 'active');
+      const t0       = performance.now();
+      const preRes   = await fetch('http://localhost:8080/challenge');
+      const { nonce, difficulty, ttl } = await preRes.json();
+      setStep('fetch', 'done', (performance.now() - t0).toFixed(0) + ' ms');
+
+      // Step 2 — solve PoW in worker
+      setStep('solve', 'active');
+      const { solution, iterations, elapsed } = await solveChallenge(nonce, difficulty);
+      setStep('solve', 'done', elapsed.toFixed(0) + ' ms');
+      showStats(iterations, elapsed, difficulty);
+
+      // Step 3 — send actual request
+      setStep('send', 'active');
+      const t1  = performance.now();
+      const res = await fetch('http://localhost:8080/api/hello', {
+        method:  'POST',
+        headers: {
+          'Content-Type':        'application/json',
+          'X-Challenge-Nonce':    nonce,
+          'X-Challenge-Solution': solution,
+        },
+        body: JSON.stringify({ message: 'hello from the browser' }),
+      });
+      const body = await res.json();
+      setStep('send', res.ok ? 'done' : 'error', (performance.now() - t1).toFixed(0) + ' ms');
+      showResult(JSON.stringify(body, null, 2));
+
+    } catch (err) {
+      ['fetch', 'solve', 'send'].forEach(id => {
+        if (document.getElementById('step-' + id).className.includes('active')) {
+          setStep(id, 'error', 'failed');
+        }
+      });
+      showResult('Error: ' + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+</script>
+
+</body>
+</html>

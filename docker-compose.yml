@@ -1,0 +1,16 @@
+services:
+  openresty:
+    build: ./openresty
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/lua:/etc/nginx/lua
+      - ./client:/usr/local/openresty/nginx/html:ro
+    depends_on:
+      - backend
+
+  backend:
+    build: ./backend
+    expose:
+      - "3000"
